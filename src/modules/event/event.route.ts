@@ -14,6 +14,12 @@ router.post(
   eventController.createEvent,
 );
 
+router.get(
+  "/",
+  validateRequest(eventValidation.getAllEventsSchema),
+  eventController.getAllEvents,
+);
+
 router.patch(
   "/:id",
   auth(USER_ROLE.organizer),

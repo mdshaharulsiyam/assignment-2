@@ -70,7 +70,14 @@ const updateEventSchema = z.object({
   body: z.preprocess((value) => value ?? {}, updateEventBody),
 });
 
+const getAllEventsSchema = z.object({
+  query: z.object({
+    search: z.string().optional(),
+  }),
+});
+
 export const eventValidation = {
   createEventSchema,
+  getAllEventsSchema,
   updateEventSchema,
 };

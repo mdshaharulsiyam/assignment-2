@@ -8,6 +8,7 @@ import logger from "./middleware/logger.middleware.js";
 import globalErrorHandler from "./middleware/error.middleware.js";
 import cors from "cors";
 import { authRoute } from "./modules/auth/auth.route.js";
+import { eventRoute } from "./modules/event/event.route.js";
 const app: Application = express();
 
 app.use(cors());
@@ -16,6 +17,7 @@ app.use(express.urlencoded({ extended: true }));
 app.use(logger);
 
 app.use("/api/v1/auth", authRoute);
+app.use("/api/v1/events", eventRoute);
 
 app.get("/", (req: Request, res: Response) => {
   res.status(200).json({

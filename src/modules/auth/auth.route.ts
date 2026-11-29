@@ -11,4 +11,10 @@ router.post(
   authController.signupUser,
 );
 
+router.post(
+  "/login",
+  validateRequest(authValidation.loginSchema),
+  authController.loginUser,
+);
+
 export const authRoute = router;

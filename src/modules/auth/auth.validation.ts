@@ -22,6 +22,22 @@ const signupSchema = z.object({
   ),
 });
 
+
+const loginSchema = z.object({
+  body: z.preprocess(
+    (value) => value ?? {},
+    z.object({
+      email: z
+        .email({ error: "Invalid email address" }),
+      password: z
+        .string({ error: "Password is required" })
+        .min(1, "Password is required"),
+    }),
+  ),
+});
+
+
 export const authValidation = {
   signupSchema,
+  loginSchema, 
 };

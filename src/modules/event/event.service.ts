@@ -36,6 +36,43 @@ const getAllEventsFromDB = async (search?: string) => {
   return result.rows;
 };
 
+const getSingleEventFromDB = async (id: string) => {
+  const result = await pool.query(
+    `
+    SELECT e.*, u.id AS organizer_user_id, u.name AS organizer_name, u.email AS organizer_email
+    FROM events e
+    JOIN users u ON u.id = e.organizer_id
+    WHERE e.id=$1
+      `,
+    [id],
+  );
+
+  if (result.rowCount === 0) {
+    throw new AppError(404, "Event not found");
+  }
+
+  const row = result.rows[0];
+
+  return {
+    id: row.id,
+    title: row.title,
+    description: row.description,
+    category: row.category,
+    date: row.date,
+    location: row.location,
+    total_seats: row.total_seats,
+    available_seats: row.available_seats,
+    price: row.price,
+    organizer_id: row.organizer_id,
+    organizer: {
+      id: row.organizer_user_id,
+      name: row.organizer_name,
+      email: row.organizer_email,
+    },
+    created_at: row.created_at,
+    updated_at: row.updated_at,
+  };
+};
 
 
 const updateEventIntoDB = async (
@@ -121,6 +158,7 @@ const updateEventIntoDB = async (
 
 export const eventService = {
   createEventIntoDB,
+  getAllEventsFromDB,
+  getSingleEventFromDB,
   updateEventIntoDB,
-  getAllEventsFromDB
 };

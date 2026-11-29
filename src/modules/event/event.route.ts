@@ -20,6 +20,12 @@ router.get(
   eventController.getAllEvents,
 );
 
+router.get(
+  "/:id",
+  validateRequest(eventValidation.eventIdSchema),
+  eventController.getSingleEvent,
+);
+
 router.patch(
   "/:id",
   auth(USER_ROLE.organizer),

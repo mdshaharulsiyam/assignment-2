@@ -3,8 +3,10 @@ import z from "zod";
 const idParams = z.object({
   id: z
     .string()
-    .regex(/^[1-9]\d*$/, "Invalid id")
-    .refine((value) => Number(value) <= 2147483647, "Invalid id"),
+    .refine(
+      (value) => /^[1-9]\d*$/.test(value) && Number(value) <= 2147483647,
+      "Invalid id",
+    ),
 });
 
 const requiredText = (field: string) =>
@@ -76,8 +78,13 @@ const getAllEventsSchema = z.object({
   }),
 });
 
+const eventIdSchema = z.object({
+  params: idParams,
+});
+
 export const eventValidation = {
   createEventSchema,
   getAllEventsSchema,
+  eventIdSchema,
   updateEventSchema,
 };

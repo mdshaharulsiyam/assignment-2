@@ -1,0 +1,27 @@
+import z from "zod";
+
+const signupSchema = z.object({
+  body: z.preprocess(
+    (value) => value ?? {},
+    z.object({
+      name: z
+        .string({ error: "Name is required" })
+        .trim()
+        .min(1, "Name is required"),
+      email: z
+        .email({ error: "Invalid email address" }),
+      password: z
+        .string({ error: "Password is required" })
+        .min(1, "Password is required"),
+      role: z
+        .enum(["attendee", "organizer"], {
+          error: "Role must be either attendee or organizer",
+        })
+        .optional(),
+    }),
+  ),
+});
+
+export const authValidation = {
+  signupSchema,
+};

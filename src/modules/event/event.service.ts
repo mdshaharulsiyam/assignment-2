@@ -1,5 +1,6 @@
 import { pool } from "../../config/db";
-import type { IEvent } from "./event.interface";
+import AppError from "../../utils/AppError";
+import type { IEvent, IUpdateEvent } from "./event.interface";
 
 const createEventIntoDB = async (payload: IEvent, organizerId: number) => {
   const { title, description, category, date, location, total_seats, price } =
@@ -16,7 +17,88 @@ const createEventIntoDB = async (payload: IEvent, organizerId: number) => {
   return result.rows[0];
 };
 
+const updateEventIntoDB = async (
+  id: string,
+  organizerId: number,
+  payload: IUpdateEvent,
+) => {
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+
+    const eventResult = await client.query<{ organizer_id: number }>(
+      "SELECT organizer_id FROM events WHERE id = $1 FOR UPDATE",
+      [id],
+    );
+    const event = eventResult.rows[0];
+    if (!event) {
+      throw new AppError(404, "Event not found");
+    }
+    if (event.organizer_id !== organizerId) {
+      throw new AppError(403, "You are not allowed to update this event");
+    }
+
+    let availableSeats: number | null = null;
+    if (payload.total_seats !== undefined) {
+      const bookingResult = await client.query<{ sold: number }>(
+        `
+        SELECT COALESCE(SUM(tickets_booked), 0)::int AS sold
+        FROM bookings
+        WHERE event_id = $1 AND status = 'confirmed'
+        `,
+        [id],
+      );
+      const ticketsSold = bookingResult.rows[0]?.sold ?? 0;
+      availableSeats = payload.total_seats - ticketsSold;
+
+      if (availableSeats < 0) {
+        throw new AppError(
+          400,
+          "Total seats cannot be lower than the tickets already sold",
+        );
+      }
+    }
+
+    const updatedEvent = await client.query(
+      `
+      UPDATE events
+      SET title = COALESCE($2, title),
+          description = COALESCE($3, description),
+          category = COALESCE($4, category),
+          date = COALESCE($5, date),
+          location = COALESCE($6, location),
+          total_seats = COALESCE($7, total_seats),
+          price = COALESCE($8, price),
+          available_seats = COALESCE($9, available_seats),
+          updated_at = NOW()
+      WHERE id = $1
+      RETURNING *
+      `,
+      [
+        id,
+        payload.title ?? null,
+        payload.description ?? null,
+        payload.category ?? null,
+        payload.date ?? null,
+        payload.location ?? null,
+        payload.total_seats ?? null,
+        payload.price ?? null,
+        availableSeats,
+      ],
+    );
+
+    await client.query("COMMIT");
+    return updatedEvent.rows[0];
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+};
 
 export const eventService = {
   createEventIntoDB,
+  updateEventIntoDB,
 };

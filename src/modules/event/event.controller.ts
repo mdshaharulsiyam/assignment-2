@@ -19,7 +19,28 @@ const createEvent = async (req: Request, res: Response, next: NextFunction) => {
   }
 };
 
+const updateEvent = async (
+  req: Request<{ id: string }>,
+  res: Response,
+  next: NextFunction,
+) => {
+  try {
+    const { id } = req.params;
+    const user = req.user as TJwtPayload;
+    const result = await eventService.updateEventIntoDB(id, user.id, req.body);
+
+    sendResponse(res, {
+      statusCode: 200,
+      success: true,
+      message: "Event updated successfully",
+      data: result,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
 
 export const eventController = {
   createEvent,
+  updateEvent,
 };

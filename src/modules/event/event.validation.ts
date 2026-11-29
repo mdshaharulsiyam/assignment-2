@@ -1,5 +1,12 @@
 import z from "zod";
 
+const idParams = z.object({
+  id: z
+    .string()
+    .regex(/^[1-9]\d*$/, "Invalid id")
+    .refine((value) => Number(value) <= 2147483647, "Invalid id"),
+});
+
 const requiredText = (field: string) =>
   z
     .string({ error: `${field} is required` })
@@ -27,21 +34,43 @@ const priceField = z
   )
   .max(99999999.99, "Price is too large");
 
+const eventBody = z.object({
+  title: requiredText("Title"),
+  description: requiredText("Description"),
+  category: requiredText("Category"),
+  date: dateField,
+  location: requiredText("Location"),
+  total_seats: totalSeatsField,
+  price: priceField,
+});
+
+const updateEventBody = eventBody
+  .extend({
+    title: eventBody.shape.title.max(255, "Title must be 255 characters or fewer"),
+    category: eventBody.shape.category.max(
+      100,
+      "Category must be 100 characters or fewer",
+    ),
+    location: eventBody.shape.location.max(
+      255,
+      "Location must be 255 characters or fewer",
+    ),
+  })
+  .partial()
+  .refine((value) => Object.keys(value).length > 0, {
+    message: "At least one field is required to update",
+  });
+
 const createEventSchema = z.object({
-  body: z.preprocess(
-    (value) => value ?? {},
-    z.object({
-      title: requiredText("Title"),
-      description: requiredText("Description"),
-      category: requiredText("Category"),
-      date: dateField,
-      location: requiredText("Location"),
-      total_seats: totalSeatsField,
-      price: priceField,
-    }),
-  ),
+  body: z.preprocess((value) => value ?? {}, eventBody),
+});
+
+const updateEventSchema = z.object({
+  params: idParams,
+  body: z.preprocess((value) => value ?? {}, updateEventBody),
 });
 
 export const eventValidation = {
   createEventSchema,
+  updateEventSchema,
 };

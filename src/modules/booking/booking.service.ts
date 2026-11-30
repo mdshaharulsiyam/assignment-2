@@ -94,7 +94,80 @@ const getUserBookingsFromDB = async (userId: number) => {
   }));
 };
 
+const cancelBookingIntoDB = async (id: string, userId: number) => {
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+
+    const bookingResult = await client.query<{
+      event_id: number;
+      attendee_id: number;
+      tickets_booked: number;
+      status: string;
+    }>(
+      `
+      SELECT event_id, attendee_id, tickets_booked, status
+      FROM bookings
+      WHERE id = $1
+      FOR UPDATE
+      `,
+      [id],
+    );
+    const booking = bookingResult.rows[0];
+    if (!booking) {
+      throw new AppError(404, "Booking not found");
+    }
+    if (booking.attendee_id !== userId) {
+      throw new AppError(403, "You are not allowed to cancel this booking");
+    }
+    if (booking.status === "cancelled") {
+      throw new AppError(409, "Booking is already cancelled");
+    }
+
+    const eventResult = await client.query<{ date: Date }>(
+      "SELECT date FROM events WHERE id = $1 FOR UPDATE",
+      [booking.event_id],
+    );
+    const event = eventResult.rows[0];
+    if (!event) {
+      throw new AppError(404, "Event not found");
+    }
+    if (event.date.getTime() <= Date.now()) {
+      throw new AppError(400, "Cannot cancel a booking after the event has started");
+    }
+
+    const cancelledBooking = await client.query(
+      `
+      UPDATE bookings
+      SET status = 'cancelled', updated_at = NOW()
+      WHERE id = $1
+      RETURNING *
+      `,
+      [id],
+    );
+
+    await client.query(
+      `
+      UPDATE events
+      SET available_seats = available_seats + $1, updated_at = NOW()
+      WHERE id = $2
+      `,
+      [booking.tickets_booked, booking.event_id],
+    );
+
+    await client.query("COMMIT");
+    return cancelledBooking.rows[0];
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+};
+
 export const bookingService = {
   createBookingIntoDB,
   getUserBookingsFromDB,
+  cancelBookingIntoDB,
 };

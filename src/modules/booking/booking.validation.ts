@@ -18,6 +18,16 @@ const createBookingSchema = z.object({
   ),
 });
 
+const bookingIdSchema = z.object({
+  params: z.object({
+    id: z.string().refine(
+      (value) => /^[1-9]\d*$/.test(value) && Number(value) <= 2147483647,
+      "Invalid id",
+    ),
+  }),
+});
+
 export const bookingValidation = {
   createBookingSchema,
+  bookingIdSchema,
 };

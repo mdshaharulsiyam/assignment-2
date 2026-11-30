@@ -35,7 +35,29 @@ const getUserBookings = async (req: Request, res: Response, next: NextFunction) 
   }
 };
 
+const cancelBooking = async (
+  req: Request<{ id: string }>,
+  res: Response,
+  next: NextFunction,
+) => {
+  try {
+    const { id } = req.params;
+    const user = req.user as TJwtPayload;
+    const result = await bookingService.cancelBookingIntoDB(id, user.id);
+
+    sendResponse(res, {
+      statusCode: 200,
+      success: true,
+      message: "Booking cancelled successfully",
+      data: result,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 export const bookingController = {
   createBooking,
   getUserBookings,
+  cancelBooking,
 };

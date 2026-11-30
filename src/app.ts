@@ -10,6 +10,7 @@ import cors from "cors";
 import { authRoute } from "./modules/auth/auth.route.js";
 import { eventRoute } from "./modules/event/event.route.js";
 import { bookingRoute } from "./modules/booking/booking.route.js";
+import type {} from "./types/express.js";
 const app: Application = express();
 
 app.use(cors());

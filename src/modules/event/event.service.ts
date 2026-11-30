@@ -156,9 +156,53 @@ const updateEventIntoDB = async (
   }
 };
 
+const deleteEventFromDB = async (id: string, organizerId: number) => {
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+
+    const eventResult = await client.query<{ organizer_id: number }>(
+      "SELECT organizer_id FROM events WHERE id = $1 FOR UPDATE",
+      [id],
+    );
+    const event = eventResult.rows[0];
+    if (!event) {
+      throw new AppError(404, "Event not found");
+    }
+    if (event.organizer_id !== organizerId) {
+      throw new AppError(403, "You are not allowed to delete this event");
+    }
+
+    const confirmedBooking = await client.query(
+      `
+      SELECT id FROM bookings
+      WHERE event_id = $1 AND status = 'confirmed'
+      LIMIT 1
+      `,
+      [id],
+    );
+    if (confirmedBooking.rows.length > 0) {
+      throw new AppError(
+        400,
+        "Event cannot be deleted because it has confirmed bookings",
+      );
+    }
+
+    await client.query("DELETE FROM events WHERE id = $1", [id]);
+    await client.query("COMMIT");
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+};
+
 export const eventService = {
   createEventIntoDB,
   getAllEventsFromDB,
   getSingleEventFromDB,
   updateEventIntoDB,
+  deleteEventFromDB,
 };

@@ -1,7 +1,7 @@
-import { pool } from "../../config/db";
+import { pool } from "../../config/db.js";
 import { USER_ROLE, type TJwtPayload } from "../../types/index.js";
-import AppError from "../../utils/AppError";
-import type { IEvent, IUpdateEvent } from "./event.interface";
+import AppError from "../../utils/AppError.js";
+import type { IEvent, IUpdateEvent } from "./event.interface.js";
 
 const createEventIntoDB = async (payload: IEvent, organizerId: number) => {
   const { title, description, category, date, location, total_seats, price } =

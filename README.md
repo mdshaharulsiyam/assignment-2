@@ -2,7 +2,7 @@
 
 Event & Ticket Booking Platform backend built with Node.js, TypeScript (strict), Express 5, PostgreSQL (raw `pg` Pool, parameterized SQL), bcrypt, JWT and Zod.
 
-- **Live Deployment:** `<live-url>`
+- **Live Deployment:** `eventhiveapi.vercel.app`
 - **Interview Video:** `<video-link>`
 
 ## Tech Stack

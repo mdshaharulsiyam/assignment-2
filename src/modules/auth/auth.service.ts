@@ -1,8 +1,8 @@
 import bcrypt from "bcrypt";
-import { pool } from "../../config/db";
-import AppError from "../../utils/AppError";
-import type { ILoginUser, ISignupUser } from "./auth.interface";
-import config from "../../config/env";
+import { pool } from "../../config/db.js";
+import AppError from "../../utils/AppError.js";
+import type { ILoginUser, ISignupUser } from "./auth.interface.js";
+import config from "../../config/env.js";
 import jwt, { type SignOptions } from "jsonwebtoken";
 
 const signupUserIntoDB = async (payload: ISignupUser) => {

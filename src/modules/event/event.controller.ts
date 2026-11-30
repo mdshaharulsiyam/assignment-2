@@ -1,7 +1,7 @@
 import type { NextFunction, Request, Response } from "express";
-import type { TJwtPayload } from "../../types";
-import sendResponse from "../../utils/sendResponse";
-import { eventService } from "./event.service";
+import type { TJwtPayload } from "../../types/index.js";
+import sendResponse from "../../utils/sendResponse.js";
+import { eventService } from "./event.service.js";
 
 const createEvent = async (req: Request, res: Response, next: NextFunction) => {
   try {

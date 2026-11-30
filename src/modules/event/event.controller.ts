@@ -65,7 +65,7 @@ const updateEvent = async (
   try {
     const { id } = req.params;
     const user = req.user as TJwtPayload;
-    const result = await eventService.updateEventIntoDB(id, user.id, req.body);
+    const result = await eventService.updateEventIntoDB(id, user, req.body);
 
     sendResponse(res, {
       statusCode: 200,
@@ -86,7 +86,7 @@ const deleteEvent = async (
   try {
     const { id } = req.params;
     const user = req.user as TJwtPayload;
-    await eventService.deleteEventFromDB(id, user.id);
+    await eventService.deleteEventFromDB(id, user);
 
     sendResponse(res, {
       statusCode: 200,

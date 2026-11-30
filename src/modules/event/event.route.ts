@@ -28,14 +28,14 @@ router.get(
 
 router.patch(
   "/:id",
-  auth(USER_ROLE.organizer),
+  auth(USER_ROLE.organizer, USER_ROLE.attendee),
   validateRequest(eventValidation.updateEventSchema),
   eventController.updateEvent,
 );
 
 router.delete(
   "/:id",
-  auth(USER_ROLE.organizer),
+  auth(USER_ROLE.organizer, USER_ROLE.attendee),
   validateRequest(eventValidation.eventIdSchema),
   eventController.deleteEvent,
 );

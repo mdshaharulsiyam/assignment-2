@@ -1,4 +1,5 @@
 import { pool } from "../../config/db";
+import { USER_ROLE, type TJwtPayload } from "../../types/index.js";
 import AppError from "../../utils/AppError";
 import type { IEvent, IUpdateEvent } from "./event.interface";
 
@@ -77,7 +78,7 @@ const getSingleEventFromDB = async (id: string) => {
 
 const updateEventIntoDB = async (
   id: string,
-  organizerId: number,
+  user: TJwtPayload,
   payload: IUpdateEvent,
 ) => {
   const client = await pool.connect();
@@ -93,11 +94,11 @@ const updateEventIntoDB = async (
     if (!event) {
       throw new AppError(404, "Event not found");
     }
-    if (event.organizer_id !== organizerId) {
+    if (user.role !== USER_ROLE.organizer || event.organizer_id !== user.id) {
       throw new AppError(403, "You are not allowed to update this event");
     }
 
-    let availableSeats: number | null = null;
+    let availableSeats: number | undefined;
     if (payload.total_seats !== undefined) {
       const bookingResult = await client.query<{ sold: number }>(
         `
@@ -118,32 +119,34 @@ const updateEventIntoDB = async (
       }
     }
 
+    const fields = {
+      title: payload.title,
+      description: payload.description,
+      category: payload.category,
+      date: payload.date,
+      location: payload.location,
+      total_seats: payload.total_seats,
+      price: payload.price,
+      available_seats: availableSeats,
+    };
+    const values: (string | number)[] = [id];
+    const changes = ["updated_at = NOW()"];
+
+    for (const [field, value] of Object.entries(fields)) {
+      if (value !== undefined) {
+        values.push(value);
+        changes.push(`${field} = $${values.length}`);
+      }
+    }
+
     const updatedEvent = await client.query(
       `
       UPDATE events
-      SET title = COALESCE($2, title),
-          description = COALESCE($3, description),
-          category = COALESCE($4, category),
-          date = COALESCE($5, date),
-          location = COALESCE($6, location),
-          total_seats = COALESCE($7, total_seats),
-          price = COALESCE($8, price),
-          available_seats = COALESCE($9, available_seats),
-          updated_at = NOW()
+      SET ${changes.join(", ")}
       WHERE id = $1
       RETURNING *
       `,
-      [
-        id,
-        payload.title ?? null,
-        payload.description ?? null,
-        payload.category ?? null,
-        payload.date ?? null,
-        payload.location ?? null,
-        payload.total_seats ?? null,
-        payload.price ?? null,
-        availableSeats,
-      ],
+      values,
     );
 
     await client.query("COMMIT");
@@ -156,7 +159,7 @@ const updateEventIntoDB = async (
   }
 };
 
-const deleteEventFromDB = async (id: string, organizerId: number) => {
+const deleteEventFromDB = async (id: string, user: TJwtPayload) => {
   const client = await pool.connect();
 
   try {
@@ -170,7 +173,7 @@ const deleteEventFromDB = async (id: string, organizerId: number) => {
     if (!event) {
       throw new AppError(404, "Event not found");
     }
-    if (event.organizer_id !== organizerId) {
+    if (user.role !== USER_ROLE.organizer || event.organizer_id !== user.id) {
       throw new AppError(403, "You are not allowed to delete this event");
     }
 

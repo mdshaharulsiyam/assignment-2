@@ -51,6 +51,28 @@ export const initDB = async () => {
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       );
       `);
+
+    await pool.query(`
+      CREATE OR REPLACE FUNCTION prevent_event_delete_with_confirmed_bookings()
+      RETURNS trigger LANGUAGE plpgsql AS $$
+      BEGIN
+        IF EXISTS (
+          SELECT 1 FROM bookings
+          WHERE event_id = OLD.id AND status = 'confirmed'
+        ) THEN
+          RAISE EXCEPTION 'Event cannot be deleted because it has confirmed bookings'
+            USING ERRCODE = '23514';
+        END IF;
+        RETURN OLD;
+      END;
+      $$;
+
+      CREATE OR REPLACE TRIGGER prevent_event_delete_with_confirmed_bookings
+      BEFORE DELETE ON events
+      FOR EACH ROW
+      EXECUTE FUNCTION prevent_event_delete_with_confirmed_bookings();
+      `);
+
     console.log("Database connected!!");
   } catch (error) {
     console.log(error);

@@ -7,9 +7,14 @@ const signupSchema = z.object({
       name: z
         .string({ error: "Name is required" })
         .trim()
-        .min(1, "Name is required"),
+        .min(1, "Name is required")
+        .refine(
+          (value) => Array.from(value).length <= 255,
+          "Name must be 255 characters or fewer",
+        ),
       email: z
-        .email({ error: "Invalid email address" }),
+        .email({ error: "Invalid email address" })
+        .max(255, "Email must be 255 characters or fewer"),
       password: z
         .string({ error: "Password is required" })
         .min(1, "Password is required"),

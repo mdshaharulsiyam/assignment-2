@@ -15,6 +15,12 @@ const requiredText = (field: string) =>
     .trim()
     .min(1, `${field} is required`);
 
+const limitedText = (field: string, limit: number) =>
+  requiredText(field).refine(
+    (value) => Array.from(value).length <= limit,
+    `${field} must be ${limit} characters or fewer`,
+  );
+
 const dateField = z
   .string({ error: "Date is required" })
   .trim()
@@ -37,27 +43,16 @@ const priceField = z
   .max(99999999.99, "Price is too large");
 
 const eventBody = z.object({
-  title: requiredText("Title"),
+  title: limitedText("Title", 255),
   description: requiredText("Description"),
-  category: requiredText("Category"),
+  category: limitedText("Category", 100),
   date: dateField,
-  location: requiredText("Location"),
+  location: limitedText("Location", 255),
   total_seats: totalSeatsField,
   price: priceField,
 });
 
 const updateEventBody = eventBody
-  .extend({
-    title: eventBody.shape.title.max(255, "Title must be 255 characters or fewer"),
-    category: eventBody.shape.category.max(
-      100,
-      "Category must be 100 characters or fewer",
-    ),
-    location: eventBody.shape.location.max(
-      255,
-      "Location must be 255 characters or fewer",
-    ),
-  })
   .partial()
   .refine((value) => Object.keys(value).length > 0, {
     message: "At least one field is required to update",
